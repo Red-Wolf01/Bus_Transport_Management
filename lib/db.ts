@@ -203,6 +203,37 @@ export async function query(text: string, params?: any[]) {
       return { rows: mockDb.buses }
     }
 
+    // Get reservations (with JOIN)
+    if (lowerText.includes("from reservations") && lowerText.includes("join")) {
+      const userId = params?.[0] // Optional user filter
+
+      const results = mockDb.reservations
+        .filter((res) => !userId || res.user_id === userId)
+        .map((res) => {
+          const trip = mockDb.trips.find((t) => t.id === res.trip_id)
+          const route = mockDb.routes.find((r) => r.id === trip?.route_id)
+          const bus = mockDb.buses.find((b) => b.id === trip?.bus_id)
+
+          return {
+            id: res.id,
+            ticket_code: res.ticket_code,
+            seat_number: res.seat_number,
+            status: res.status,
+            price: res.price,
+            booking_date: res.booking_date,
+            departure_time: trip?.departure_time || "",
+            arrival_time: trip?.arrival_time || "",
+            origin: route?.origin || "",
+            destination: route?.destination || "",
+            bus_number: bus?.bus_number || "",
+          }
+        })
+        .sort((a, b) => new Date(b.booking_date).getTime() - new Date(a.booking_date).getTime())
+
+      console.log("[v0] Fetched reservations:", results.length)
+      return { rows: results }
+    }
+
     // Get reservations
     if (lowerText.includes("from reservations")) {
       if (lowerText.includes("ticket_code")) {

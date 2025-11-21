@@ -105,10 +105,10 @@ export function LoginForm() {
         <p className="text-sm text-muted-foreground mb-3">Demo Accounts:</p>
         <div className="space-y-2 text-xs">
           <p className="text-muted-foreground">
-            <span className="font-semibold">Admin:</span> admin@busmanagement.com / admin123
+            <span className="font-semibold">Admin:</span> admin@bustn.com / admin123
           </p>
           <p className="text-muted-foreground">
-            <span className="font-semibold">Driver:</span> driver@busmanagement.com / driver123
+            <span className="font-semibold">Driver:</span> driver@bustn.com / driver123
           </p>
         </div>
       </div>
