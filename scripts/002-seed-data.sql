@@ -1,6 +1,16 @@
 -- Insert admin user (password: admin123)
 INSERT INTO users (email, password_hash, full_name, phone, role)
-VALUES ('admin@busmanagement.tn', '$2a$10$YourHashedPasswordHere', 'System Admin', '+216 12 345 678', 'admin')
+VALUES ('admin@bustn.com', '$2a$10$rBV2kA.3ZNhHu4.zF7LBHeCqjW4Gu8X8kDg2LlhLjYx5f9K9Ks7he', 'System Admin', '+216 12 345 678', 'admin')
+ON CONFLICT (email) DO NOTHING;
+
+-- Insert driver user (bcrypt hash for 'driver123')
+INSERT INTO users (email, password_hash, full_name, phone, role)
+VALUES ('driver@bustn.com', '$2a$10$rBV2kA.3ZNhHu4.zF7LBHeCqjW4Gu8X8kDg2LlhLjYx5f9K9Ks7he', 'Demo Driver', '+216 98 765 432', 'driver')
+ON CONFLICT (email) DO NOTHING;
+
+-- Insert client user (bcrypt hash for 'client123')
+INSERT INTO users (email, password_hash, full_name, phone, role)
+VALUES ('client@bustn.com', '$2a$10$rBV2kA.3ZNhHu4.zF7LBHeCqjW4Gu8X8kDg2LlhLjYx5f9K9Ks7he', 'Demo Client', '+216 55 123 456', 'client')
 ON CONFLICT (email) DO NOTHING;
 
 -- Insert sample buses

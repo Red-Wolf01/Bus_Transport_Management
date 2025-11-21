@@ -14,10 +14,9 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Email and password are required" }, { status: 400 })
     }
 
-    // Get user
     const result = await query("SELECT id, email, password_hash, full_name, role FROM users WHERE email = $1", [email])
 
-    console.log("[v0] User found:", result.rows.length > 0)
+    console.log("[v0] User query result:", result.rows.length, "rows")
 
     if (result.rows.length === 0) {
       return NextResponse.json({ error: "Invalid email or password" }, { status: 401 })
@@ -25,18 +24,9 @@ export async function POST(request: NextRequest) {
 
     const user = result.rows[0]
 
-    // In production with real PostgreSQL, use bcrypt
-    let validPassword = false
+    const validPassword = await bcrypt.compare(password, user.password_hash)
 
-    // Check if password_hash is a bcrypt hash (starts with $2a$ or $2b$)
-    if (user.password_hash && user.password_hash.startsWith("$2")) {
-      validPassword = await bcrypt.compare(password, user.password_hash)
-    } else {
-      // Simple comparison for mock data
-      validPassword = password === user.password_hash || password === user.password
-    }
-
-    console.log("[v0] Password valid:", validPassword)
+    console.log("[v0] Password validation:", validPassword)
 
     if (!validPassword) {
       return NextResponse.json({ error: "Invalid email or password" }, { status: 401 })

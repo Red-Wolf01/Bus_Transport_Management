@@ -49,45 +49,64 @@ export async function POST(request: NextRequest) {
     const body = await request.json()
     const { trip_id, user_id, seat_number, price } = body
 
+    console.log("[v0] Creating reservation:", { trip_id, user_id, seat_number, price })
+
     if (!trip_id || !user_id || !seat_number || !price) {
       return NextResponse.json({ error: "Missing required fields" }, { status: 400 })
     }
 
-    // Check if seat is available
     const seatCheck = await query(
-      `SELECT id FROM reservations 
-       WHERE trip_id = $1 AND seat_number = $2 AND status != 'cancelled'`,
+      `SELECT id, status FROM reservations 
+       WHERE trip_id = $1 AND seat_number = $2 AND status IN ('confirmed', 'pending', 'used')`,
       [trip_id, seat_number],
     )
 
     if (seatCheck.rows.length > 0) {
+      console.log("[v0] Seat already reserved:", seatCheck.rows[0])
       return NextResponse.json({ error: "Seat already reserved" }, { status: 400 })
     }
 
-    // Check available seats
-    const tripCheck = await query("SELECT available_seats FROM trips WHERE id = $1", [trip_id])
+    const tripCheck = await query("SELECT available_seats, status FROM trips WHERE id = $1", [trip_id])
 
-    if (tripCheck.rows.length === 0 || tripCheck.rows[0].available_seats <= 0) {
+    console.log("[v0] Trip check:", tripCheck.rows)
+
+    if (tripCheck.rows.length === 0) {
+      return NextResponse.json({ error: "Trip not found" }, { status: 404 })
+    }
+
+    if (tripCheck.rows[0].status !== "scheduled") {
+      return NextResponse.json({ error: "Trip is not available for booking" }, { status: 400 })
+    }
+
+    if (tripCheck.rows[0].available_seats <= 0) {
       return NextResponse.json({ error: "No seats available" }, { status: 400 })
     }
 
     // Generate unique ticket code
     const ticketCode = generateTicketCode()
 
-    // Create reservation
+    console.log("[v0] Generated ticket code:", ticketCode)
+
     const result = await query(
       `INSERT INTO reservations (trip_id, user_id, seat_number, ticket_code, price, status)
        VALUES ($1, $2, $3, $4, $5, 'confirmed')
-       RETURNING *`,
+       RETURNING id, trip_id, user_id, seat_number, ticket_code, price, status, booking_date`,
       [trip_id, user_id, seat_number, ticketCode, price],
     )
 
-    // Update available seats
-    await query("UPDATE trips SET available_seats = available_seats - 1 WHERE id = $1", [trip_id])
+    console.log("[v0] Reservation created:", result.rows[0])
+
+    const updateResult = await query(
+      "UPDATE trips SET available_seats = available_seats - 1 WHERE id = $1 RETURNING available_seats",
+      [trip_id],
+    )
+
+    console.log("[v0] Updated available seats:", updateResult.rows[0].available_seats)
 
     return NextResponse.json({ reservation: result.rows[0] }, { status: 201 })
-  } catch (error) {
-    console.error("[v0] Error creating reservation:", error)
-    return NextResponse.json({ error: "Failed to create reservation" }, { status: 500 })
+  } catch (error: any) {
+    console.error("[v0] Error creating reservation:", error.message)
+    console.error("[v0] Error stack:", error.stack)
+    return NextResponse.json({ error: "Failed to create reservation: " + error.message }, { status: 500 })
   }
 }
