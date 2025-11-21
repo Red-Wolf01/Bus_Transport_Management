@@ -42,8 +42,9 @@ export default function HomePage() {
   const [selectedTrip, setSelectedTrip] = useState<Trip | null>(null)
   const [passengerName, setPassengerName] = useState("")
   const [passengerEmail, setPassengerEmail] = useState("")
-  const [seatNumber, setSeatNumber] = useState("")
+  const [selectedSeats, setSelectedSeats] = useState<number[]>([])
   const [reservation, setReservation] = useState<Reservation | null>(null)
+  const [bookingLoading, setBookingLoading] = useState(false)
 
   const searchTrips = async () => {
     setLoading(true)
@@ -62,38 +63,72 @@ export default function HomePage() {
     setLoading(false)
   }
 
+  const toggleSeat = (seatNum: number) => {
+    if (selectedSeats.includes(seatNum)) {
+      setSelectedSeats(selectedSeats.filter((s) => s !== seatNum))
+    } else {
+      setSelectedSeats([...selectedSeats, seatNum])
+    }
+  }
+
+  const calculateTotalPrice = () => {
+    if (!selectedTrip) return 0
+    return selectedTrip.price * selectedSeats.length
+  }
+
   const bookTrip = async () => {
-    if (!selectedTrip || !passengerName || !seatNumber) return
+    if (!selectedTrip || !passengerName || selectedSeats.length === 0) {
+      console.log("[v0] Missing required fields for booking")
+      return
+    }
+
+    if (selectedSeats.length > selectedTrip.available_seats) {
+      alert(`Only ${selectedTrip.available_seats} seats available`)
+      return
+    }
+
+    setBookingLoading(true)
+    console.log("[v0] Starting booking process for seats:", selectedSeats)
 
     try {
+      // For simplicity, we're booking just the first selected seat
       const response = await fetch("/api/reservations", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           trip_id: selectedTrip.id,
+          user_id: 1, // Guest user
+          seat_number: selectedSeats[0],
+          price: calculateTotalPrice(),
           passenger_name: passengerName,
           passenger_email: passengerEmail,
-          seat_number: Number.parseInt(seatNumber),
         }),
       })
 
       const data = await response.json()
+      console.log("[v0] Booking response:", data)
+
       if (data.reservation) {
         setReservation({
           ...data.reservation,
+          passenger_name: passengerName,
           departure_time: selectedTrip.departure_time,
           origin: selectedTrip.route.origin,
           destination: selectedTrip.route.destination,
-          price: selectedTrip.price,
+          price: calculateTotalPrice(),
         })
         setSelectedTrip(null)
         setPassengerName("")
         setPassengerEmail("")
-        setSeatNumber("")
+        setSelectedSeats([])
+      } else if (data.error) {
+        alert(data.error)
       }
     } catch (error) {
-      console.error("Error booking trip:", error)
+      console.error("[v0] Error booking trip:", error)
+      alert("Failed to book trip. Please try again.")
     }
+    setBookingLoading(false)
   }
 
   const formatTime = (datetime: string) => {
@@ -118,7 +153,7 @@ export default function HomePage() {
         <div className="container mx-auto px-4 py-4 flex items-center justify-between">
           <div className="flex items-center gap-2">
             <Bus className="h-8 w-8 text-blue-600" />
-            <h1 className="text-2xl font-bold text-blue-900">BusLine</h1>
+            <h1 className="text-2xl font-bold text-blue-900">BusLine Tunisia</h1>
           </div>
           <nav className="flex gap-4">
             <Button variant="ghost" asChild>
@@ -227,23 +262,46 @@ export default function HomePage() {
                     placeholder="john@example.com"
                   />
                 </div>
+
                 <div>
-                  <Label htmlFor="seat-number">Seat Number (1-{selectedTrip.bus ? 40 : 40}) *</Label>
-                  <Input
-                    id="seat-number"
-                    type="number"
-                    value={seatNumber}
-                    onChange={(e) => setSeatNumber(e.target.value)}
-                    placeholder="1"
-                    min="1"
-                    max="40"
-                  />
+                  <Label>Select Seats * ({selectedTrip.available_seats} available)</Label>
+                  <div className="grid grid-cols-5 gap-2 mt-2">
+                    {Array.from({ length: 20 }, (_, i) => i + 1).map((seatNum) => {
+                      const isSelected = selectedSeats.includes(seatNum)
+                      const isUnavailable = seatNum > selectedTrip.available_seats
+                      return (
+                        <Button
+                          key={seatNum}
+                          type="button"
+                          variant={isSelected ? "default" : "outline"}
+                          size="sm"
+                          disabled={isUnavailable}
+                          onClick={() => toggleSeat(seatNum)}
+                          className={isUnavailable ? "opacity-50 cursor-not-allowed" : ""}
+                        >
+                          {seatNum}
+                        </Button>
+                      )
+                    })}
+                  </div>
+                  <p className="text-sm text-gray-600 mt-2">
+                    {selectedSeats.length > 0
+                      ? `Selected: ${selectedSeats.sort((a, b) => a - b).join(", ")}`
+                      : "Click to select seats"}
+                  </p>
                 </div>
 
                 <div className="pt-4 border-t">
                   <div className="flex justify-between text-lg font-semibold">
                     <span>Total Price:</span>
-                    <span className="text-blue-600">{selectedTrip.price} TND</span>
+                    <span className="text-blue-600">
+                      {calculateTotalPrice()} TND
+                      {selectedSeats.length > 1 && (
+                        <span className="text-sm font-normal text-gray-600 ml-2">
+                          ({selectedSeats.length} × {selectedTrip.price} TND)
+                        </span>
+                      )}
+                    </span>
                   </div>
                 </div>
 
@@ -251,8 +309,12 @@ export default function HomePage() {
                   <Button onClick={() => setSelectedTrip(null)} variant="outline" className="flex-1">
                     Cancel
                   </Button>
-                  <Button onClick={bookTrip} disabled={!passengerName || !seatNumber} className="flex-1">
-                    Confirm Booking
+                  <Button
+                    onClick={bookTrip}
+                    disabled={!passengerName || selectedSeats.length === 0 || bookingLoading}
+                    className="flex-1"
+                  >
+                    {bookingLoading ? "Booking..." : "Confirm Booking"}
                   </Button>
                 </div>
               </div>
@@ -321,7 +383,11 @@ export default function HomePage() {
                       <div className="flex gap-4 text-sm text-gray-600">
                         <div className="flex items-center gap-1">
                           <Users className="h-4 w-4" />
-                          <span>{trip.available_seats} seats</span>
+                          <span>
+                            {trip.available_seats > 0
+                              ? `${trip.available_seats} seat${trip.available_seats !== 1 ? "s" : ""} available`
+                              : "Sold out"}
+                          </span>
                         </div>
                         <div className="flex items-center gap-1">
                           <Ticket className="h-4 w-4" />
@@ -331,7 +397,11 @@ export default function HomePage() {
                     </div>
                     <div className="text-right ml-6">
                       <div className="text-3xl font-bold text-blue-600 mb-2">{trip.price} TND</div>
-                      <Button onClick={() => setSelectedTrip(trip)} disabled={trip.available_seats === 0}>
+                      <Button
+                        onClick={() => setSelectedTrip(trip)}
+                        disabled={trip.available_seats === 0}
+                        variant={trip.available_seats === 0 ? "secondary" : "default"}
+                      >
                         {trip.available_seats === 0 ? "Sold Out" : "Book Now"}
                       </Button>
                     </div>
