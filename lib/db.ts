@@ -11,21 +11,8 @@ interface MockDatabase {
 
 const STORAGE_KEY = "bustn_mock_db"
 
-// Load from localStorage or use default data
-function loadMockDb(): MockDatabase {
-  if (typeof window !== "undefined") {
-    try {
-      const stored = localStorage.getItem(STORAGE_KEY)
-      if (stored) {
-        console.log("[v0] Loaded mock DB from localStorage")
-        return JSON.parse(stored)
-      }
-    } catch (e) {
-      console.error("[v0] Failed to load from localStorage:", e)
-    }
-  }
-
-  // Default data if nothing stored
+// Get initial default data
+function getDefaultData(): MockDatabase {
   return {
     users: [
       {
@@ -68,7 +55,7 @@ function loadMockDb(): MockDatabase {
         bus_id: 1,
         departure_time: "2025-01-22T08:00:00",
         arrival_time: "2025-01-22T09:30:00",
-        available_seats: 35,
+        available_seats: 40,
         status: "scheduled",
       },
       {
@@ -77,7 +64,7 @@ function loadMockDb(): MockDatabase {
         bus_id: 2,
         departure_time: "2025-01-22T14:00:00",
         arrival_time: "2025-01-22T15:30:00",
-        available_seats: 48,
+        available_seats: 50,
         status: "scheduled",
       },
       {
@@ -86,7 +73,7 @@ function loadMockDb(): MockDatabase {
         bus_id: 3,
         departure_time: "2025-01-22T09:00:00",
         arrival_time: "2025-01-22T11:00:00",
-        available_seats: 42,
+        available_seats: 45,
         status: "scheduled",
       },
       {
@@ -95,7 +82,7 @@ function loadMockDb(): MockDatabase {
         bus_id: 1,
         departure_time: "2025-01-22T10:00:00",
         arrival_time: "2025-01-22T13:00:00",
-        available_seats: 38,
+        available_seats: 40,
         status: "scheduled",
       },
     ],
@@ -103,22 +90,62 @@ function loadMockDb(): MockDatabase {
   }
 }
 
-function saveMockDb() {
-  if (typeof window !== "undefined") {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(mockDb))
-      console.log("[v0] Saved mock DB to localStorage")
-    } catch (e) {
-      console.error("[v0] Failed to save to localStorage:", e)
+function getMockDb(): MockDatabase {
+  try {
+    // Try to get from global object first (for server-side)
+    if (typeof globalThis !== "undefined" && (globalThis as any).__mockDb) {
+      console.log("[v0] Using global mock DB")
+      return (globalThis as any).__mockDb
     }
+
+    // Try localStorage (client-side)
+    if (typeof localStorage !== "undefined") {
+      const stored = localStorage.getItem(STORAGE_KEY)
+      if (stored) {
+        console.log("[v0] Loaded mock DB from localStorage")
+        const data = JSON.parse(stored)
+        // Store in global for subsequent calls
+        if (typeof globalThis !== "undefined") {
+          ;(globalThis as any).__mockDb = data
+        }
+        return data
+      }
+    }
+  } catch (e) {
+    console.error("[v0] Failed to load from storage:", e)
   }
+
+  // Return default data
+  console.log("[v0] Using default mock DB")
+  const defaultData = getDefaultData()
+  if (typeof globalThis !== "undefined") {
+    ;(globalThis as any).__mockDb = defaultData
+  }
+  return defaultData
 }
 
-const mockDb: MockDatabase = loadMockDb()
+function saveMockDb(data: MockDatabase) {
+  try {
+    // Save to global
+    if (typeof globalThis !== "undefined") {
+      ;(globalThis as any).__mockDb = data
+    }
+
+    // Save to localStorage
+    if (typeof localStorage !== "undefined") {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(data))
+      console.log("[v0] Saved mock DB to localStorage - reservations:", data.reservations.length)
+    }
+  } catch (e) {
+    console.error("[v0] Failed to save to storage:", e)
+  }
+}
 
 // Helper function to simulate SQL queries with mock data
 export async function query(text: string, params?: any[]) {
   console.log("[v0] Mock query:", text.substring(0, 100), "params:", params)
+
+  const mockDb = getMockDb()
 
   const lowerText = text.toLowerCase()
 
@@ -238,6 +265,8 @@ export async function query(text: string, params?: any[]) {
     if (lowerText.includes("from reservations") && lowerText.includes("join")) {
       const userId = params?.[0] // Optional user filter
 
+      console.log("[v0] Fetching reservations from mockDb, total:", mockDb.reservations.length)
+
       const results = mockDb.reservations
         .filter((res) => !userId || res.user_id === userId)
         .map((res) => {
@@ -261,7 +290,7 @@ export async function query(text: string, params?: any[]) {
         })
         .sort((a, b) => new Date(b.booking_date).getTime() - new Date(a.booking_date).getTime())
 
-      console.log("[v0] Fetched reservations:", results.length)
+      console.log("[v0] Returning reservations:", results.length)
       return { rows: results }
     }
 
@@ -295,7 +324,7 @@ export async function query(text: string, params?: any[]) {
         role: "client",
       }
       mockDb.users.push(newUser)
-      saveMockDb()
+      saveMockDb(mockDb)
       return { rows: [{ id: newUser.id }] }
     }
 
@@ -312,8 +341,8 @@ export async function query(text: string, params?: any[]) {
         booking_date: new Date().toISOString(),
       }
       mockDb.reservations.push(newReservation)
-      console.log("[v0] Created reservation:", newReservation)
-      saveMockDb()
+      console.log("[v0] Created reservation:", newReservation, "Total reservations:", mockDb.reservations.length)
+      saveMockDb(mockDb)
       return { rows: [newReservation] }
     }
 
@@ -327,7 +356,7 @@ export async function query(text: string, params?: any[]) {
         status: params?.[2] || "active",
       }
       mockDb.buses.push(newBus)
-      saveMockDb()
+      saveMockDb(mockDb)
       return { rows: [newBus] }
     }
 
@@ -342,7 +371,7 @@ export async function query(text: string, params?: any[]) {
         price: params?.[3],
       }
       mockDb.routes.push(newRoute)
-      saveMockDb()
+      saveMockDb(mockDb)
       return { rows: [newRoute] }
     }
 
@@ -358,7 +387,7 @@ export async function query(text: string, params?: any[]) {
         status: "scheduled",
       }
       mockDb.trips.push(newTrip)
-      saveMockDb()
+      saveMockDb(mockDb)
       return { rows: [newTrip] }
     }
   }
@@ -370,7 +399,7 @@ export async function query(text: string, params?: any[]) {
     if (trip) {
       trip.available_seats = Math.max(0, trip.available_seats - 1)
       console.log("[v0] Updated trip", tripId, "available seats:", trip.available_seats)
-      saveMockDb()
+      saveMockDb(mockDb)
     }
     return { rows: [] }
   }
@@ -380,7 +409,7 @@ export async function query(text: string, params?: any[]) {
     const reservation = mockDb.reservations.find((r) => r.ticket_code === ticketCode)
     if (reservation) {
       reservation.status = params?.[0]
-      saveMockDb()
+      saveMockDb(mockDb)
     }
     return { rows: [] }
   }

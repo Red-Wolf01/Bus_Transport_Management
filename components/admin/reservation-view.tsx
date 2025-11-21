@@ -44,12 +44,16 @@ export function ReservationView() {
 
   useEffect(() => {
     fetchReservations()
+    const interval = setInterval(fetchReservations, 3000)
+    return () => clearInterval(interval)
   }, [])
 
   const fetchReservations = async () => {
     try {
+      console.log("[v0] Fetching reservations from API")
       const response = await fetch("/api/reservations")
       const data = await response.json()
+      console.log("[v0] Received reservations:", data.reservations?.length)
       setReservations(data.reservations || [])
     } catch (error) {
       console.error("[v0] Error fetching reservations:", error)
