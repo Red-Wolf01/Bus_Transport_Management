@@ -107,6 +107,32 @@ export async function query(text: string, params?: any[]) {
       return { rows: user ? [user] : [] }
     }
 
+    // Check available seats for a specific trip
+    if (lowerText.includes("available_seats") && lowerText.includes("from trips") && lowerText.includes("where id")) {
+      const tripId = params?.[0]
+      const trip = mockDb.trips.find((t) => t.id === tripId)
+      console.log("[v0] Checking available seats for trip", tripId, ":", trip?.available_seats)
+      return { rows: trip ? [{ available_seats: trip.available_seats }] : [] }
+    }
+
+    // Check if seat is already reserved
+    if (lowerText.includes("from reservations") && lowerText.includes("seat_number") && lowerText.includes("trip_id")) {
+      const tripId = params?.[0]
+      const seatNumber = params?.[1]
+      const existingReservation = mockDb.reservations.find(
+        (r) => r.trip_id === tripId && r.seat_number === seatNumber && r.status !== "cancelled",
+      )
+      console.log(
+        "[v0] Checking seat reservation - trip:",
+        tripId,
+        "seat:",
+        seatNumber,
+        "reserved:",
+        !!existingReservation,
+      )
+      return { rows: existingReservation ? [existingReservation] : [] }
+    }
+
     if (lowerText.includes("from trips") && lowerText.includes("join routes")) {
       console.log("[v0] Trip search params:", params)
       const origin = params?.[0]
@@ -216,18 +242,14 @@ export async function query(text: string, params?: any[]) {
         id: mockDb.reservations.length + 1,
         trip_id: params?.[0],
         user_id: params?.[1],
-        passenger_name: params?.[2],
-        passenger_phone: params?.[3],
-        seat_number: params?.[4],
-        ticket_code: params?.[5],
+        seat_number: params?.[2],
+        ticket_code: params?.[3],
+        price: params?.[4],
         status: "confirmed",
+        booking_date: new Date().toISOString(),
       }
       mockDb.reservations.push(newReservation)
-
-      // Update available seats
-      const trip = mockDb.trips.find((t) => t.id === params?.[0])
-      if (trip) trip.available_seats -= 1
-
+      console.log("[v0] Created reservation:", newReservation)
       return { rows: [newReservation] }
     }
 
@@ -275,6 +297,16 @@ export async function query(text: string, params?: any[]) {
   }
 
   // UPDATE queries
+  if (lowerText.includes("update trips") && lowerText.includes("set available_seats")) {
+    const tripId = params?.[0]
+    const trip = mockDb.trips.find((t) => t.id === tripId)
+    if (trip) {
+      trip.available_seats = Math.max(0, trip.available_seats - 1)
+      console.log("[v0] Updated trip", tripId, "available seats:", trip.available_seats)
+    }
+    return { rows: [] }
+  }
+
   if (lowerText.includes("update reservations") && lowerText.includes("set status")) {
     const ticketCode = params?.[1]
     const reservation = mockDb.reservations.find((r) => r.ticket_code === ticketCode)
