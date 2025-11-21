@@ -1,7 +1,14 @@
+"use client"
+
 import { TicketScanner } from "@/components/driver/ticket-scanner"
-import { ScanLine } from "lucide-react"
+import { ScanLine, LogOut } from "lucide-react"
 
 export default function DriverPage() {
+  const handleLogout = async () => {
+    await fetch("/api/auth/logout", { method: "POST" })
+    window.location.href = "/"
+  }
+
   return (
     <div className="min-h-screen bg-background">
       <header className="border-b bg-card">
@@ -11,9 +18,13 @@ export default function DriverPage() {
               <ScanLine className="h-6 w-6 text-primary" />
               <h1 className="text-xl font-bold text-foreground">Driver Portal</h1>
             </div>
-            <a href="/" className="text-sm font-medium text-muted-foreground hover:text-foreground">
-              Back to Home
-            </a>
+            <button
+              onClick={handleLogout}
+              className="flex items-center gap-2 text-sm font-medium text-muted-foreground hover:text-foreground"
+            >
+              <LogOut className="h-4 w-4" />
+              Logout
+            </button>
           </div>
         </div>
       </header>

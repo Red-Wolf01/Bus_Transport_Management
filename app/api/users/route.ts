@@ -2,6 +2,28 @@ import { type NextRequest, NextResponse } from "next/server"
 import { query } from "@/lib/db"
 import bcrypt from "bcryptjs"
 
+export async function GET(request: NextRequest) {
+  try {
+    const { searchParams } = new URL(request.url)
+    const email = searchParams.get("email")
+
+    if (!email) {
+      return NextResponse.json({ error: "Email parameter required" }, { status: 400 })
+    }
+
+    const result = await query(`SELECT id, email, full_name, phone, role FROM users WHERE email = $1`, [email])
+
+    if (result.rows.length === 0) {
+      return NextResponse.json({ user: null })
+    }
+
+    return NextResponse.json({ user: result.rows[0] })
+  } catch (error) {
+    console.error("[v0] Error checking user:", error)
+    return NextResponse.json({ error: "Failed to check user" }, { status: 500 })
+  }
+}
+
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json()

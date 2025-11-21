@@ -17,6 +17,8 @@ export async function createToken(user: UserPayload): Promise<string> {
   return btoa(JSON.stringify(payload))
 }
 
+export const signToken = createToken
+
 export async function verifyToken(token: string): Promise<UserPayload | null> {
   try {
     const decoded = JSON.parse(atob(token))

@@ -77,7 +77,7 @@ export default function HomePage() {
   }
 
   const bookTrip = async () => {
-    if (!selectedTrip || !passengerName || selectedSeats.length === 0) {
+    if (!selectedTrip || !passengerName || !passengerEmail || selectedSeats.length === 0) {
       console.log("[v0] Missing required fields for booking")
       return
     }
@@ -90,18 +90,52 @@ export default function HomePage() {
     setBookingLoading(true)
     console.log("[v0] Starting booking process for seats:", selectedSeats)
 
+    if (!passengerEmail) {
+      alert("Please provide your email address to book a ticket")
+      setBookingLoading(false)
+      return
+    }
+
+    const checkEmailResponse = await fetch(`/api/users?email=${encodeURIComponent(passengerEmail)}`)
+    const checkData = await checkEmailResponse.json()
+
+    if (!checkData.user) {
+      const shouldRegister = confirm(
+        "This email is not registered. Would you like to create an account to manage your bookings?",
+      )
+      if (shouldRegister) {
+        // Save booking details in session storage
+        sessionStorage.setItem(
+          "pendingBooking",
+          JSON.stringify({
+            trip: selectedTrip,
+            passengerName,
+            passengerEmail,
+            selectedSeats,
+          }),
+        )
+        window.location.href = "/register"
+        setBookingLoading(false)
+        return
+      } else {
+        alert("You must register to book tickets")
+        setBookingLoading(false)
+        return
+      }
+    }
+
     try {
-      // For simplicity, we're booking just the first selected seat
       const response = await fetch("/api/reservations", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           trip_id: selectedTrip.id,
-          user_id: 1, // Guest user
+          user_id: checkData.user.id, // Use actual user ID instead of hardcoded guest
           seat_number: selectedSeats[0],
           price: calculateTotalPrice(),
           passenger_name: passengerName,
           passenger_email: passengerEmail,
+          passenger_phone: checkData.user.phone || "N/A",
         }),
       })
 
@@ -144,6 +178,10 @@ export default function HomePage() {
       day: "numeric",
       year: "numeric",
     })
+  }
+
+  const handleBookClick = () => {
+    window.location.href = "/login"
   }
 
   return (
@@ -253,7 +291,7 @@ export default function HomePage() {
                   />
                 </div>
                 <div>
-                  <Label htmlFor="passenger-email">Email</Label>
+                  <Label htmlFor="passenger-email">Email *</Label>
                   <Input
                     id="passenger-email"
                     type="email"
@@ -311,7 +349,7 @@ export default function HomePage() {
                   </Button>
                   <Button
                     onClick={bookTrip}
-                    disabled={!passengerName || selectedSeats.length === 0 || bookingLoading}
+                    disabled={!passengerName || !passengerEmail || selectedSeats.length === 0 || bookingLoading}
                     className="flex-1"
                   >
                     {bookingLoading ? "Booking..." : "Confirm Booking"}
@@ -398,11 +436,11 @@ export default function HomePage() {
                     <div className="text-right ml-6">
                       <div className="text-3xl font-bold text-blue-600 mb-2">{trip.price} TND</div>
                       <Button
-                        onClick={() => setSelectedTrip(trip)}
+                        onClick={handleBookClick}
                         disabled={trip.available_seats === 0}
                         variant={trip.available_seats === 0 ? "secondary" : "default"}
                       >
-                        {trip.available_seats === 0 ? "Sold Out" : "Book Now"}
+                        {trip.available_seats === 0 ? "Sold Out" : "Login to Book"}
                       </Button>
                     </div>
                   </div>

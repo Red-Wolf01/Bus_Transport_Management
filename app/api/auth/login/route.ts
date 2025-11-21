@@ -14,7 +14,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Email and password are required" }, { status: 400 })
     }
 
-    const result = await query("SELECT id, email, password_hash, full_name, role FROM users WHERE email = $1", [email])
+    const result = await query("SELECT * FROM users WHERE email = $1", [email])
 
     console.log("[v0] User query result:", result.rows.length, "rows")
 
@@ -23,8 +23,25 @@ export async function POST(request: NextRequest) {
     }
 
     const user = result.rows[0]
+    let validPassword = false
 
-    const validPassword = await bcrypt.compare(password, user.password_hash)
+    try {
+      if (user.password_hash) {
+        // Real database with hashed password
+        validPassword = await bcrypt.compare(password, user.password_hash)
+        console.log("[v0] Bcrypt password check:", validPassword)
+      } else if (user.password) {
+        // Mock data with plain text password
+        validPassword = user.password === password
+        console.log("[v0] Plain text password check:", validPassword)
+      } else {
+        console.log("[v0] No password field found on user")
+        validPassword = false
+      }
+    } catch (bcryptError: any) {
+      console.error("[v0] Password comparison error:", bcryptError.message)
+      validPassword = false
+    }
 
     console.log("[v0] Password validation:", validPassword)
 
@@ -59,8 +76,14 @@ export async function POST(request: NextRequest) {
     })
 
     return response
-  } catch (error) {
+  } catch (error: any) {
     console.error("[v0] Login error:", error)
-    return NextResponse.json({ error: "Login failed" }, { status: 500 })
+
+    if (error.message?.includes("authentication failed") || error.message?.includes("password authentication")) {
+      console.error("[v0] Database authentication failed - check PostgreSQL credentials")
+      return NextResponse.json({ error: "Database connection error. Check server logs." }, { status: 503 })
+    }
+
+    return NextResponse.json({ error: error.message || "Login failed" }, { status: 500 })
   }
 }

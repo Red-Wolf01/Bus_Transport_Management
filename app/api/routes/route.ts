@@ -10,7 +10,7 @@ export async function GET() {
         r.destination,
         r.distance_km,
         r.duration_minutes,
-        r.price
+        r.base_price as price
       FROM routes r
       ORDER BY r.origin, r.destination
     `)
@@ -32,7 +32,7 @@ export async function POST(request: NextRequest) {
     }
 
     const result = await query(
-      `INSERT INTO routes (origin, destination, distance_km, duration_minutes, price)
+      `INSERT INTO routes (origin, destination, distance_km, duration_minutes, base_price)
        VALUES ($1, $2, $3, $4, $5)
        RETURNING *`,
       [origin, destination, distance_km, duration_minutes, price],

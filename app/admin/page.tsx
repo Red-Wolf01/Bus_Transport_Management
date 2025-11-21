@@ -1,11 +1,20 @@
+"use client"
+
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { BusManagement } from "@/components/admin/bus-management"
 import { RouteManagement } from "@/components/admin/route-management"
 import { TripManagement } from "@/components/admin/trip-management"
 import { ReservationView } from "@/components/admin/reservation-view"
-import { Bus, Map, Calendar, Ticket } from "lucide-react"
+import { Statistics } from "@/components/admin/statistics"
+import { UserManagement } from "@/components/admin/user-management"
+import { Bus, Map, Calendar, Ticket, LogOut, BarChart3, Users } from "lucide-react"
 
 export default function AdminDashboard() {
+  const handleLogout = async () => {
+    await fetch("/api/auth/logout", { method: "POST" })
+    window.location.href = "/"
+  }
+
   return (
     <div className="min-h-screen bg-background">
       <header className="border-b bg-card sticky top-0 z-10">
@@ -15,16 +24,28 @@ export default function AdminDashboard() {
               <Bus className="h-6 w-6 text-primary" />
               <h1 className="text-xl font-bold text-foreground">Admin Dashboard</h1>
             </div>
-            <a href="/" className="text-sm font-medium text-muted-foreground hover:text-foreground">
-              Back to Home
-            </a>
+            <button
+              onClick={handleLogout}
+              className="flex items-center gap-2 text-sm font-medium text-muted-foreground hover:text-foreground"
+            >
+              <LogOut className="h-4 w-4" />
+              Logout
+            </button>
           </div>
         </div>
       </header>
 
       <main className="container mx-auto px-4 py-8">
-        <Tabs defaultValue="trips" className="space-y-6">
-          <TabsList className="grid w-full grid-cols-4 lg:w-auto">
+        <Tabs defaultValue="statistics" className="space-y-6">
+          <TabsList className="grid w-full grid-cols-3 lg:grid-cols-6 lg:w-auto">
+            <TabsTrigger value="statistics" className="flex items-center gap-2">
+              <BarChart3 className="h-4 w-4" />
+              <span className="hidden sm:inline">Statistics</span>
+            </TabsTrigger>
+            <TabsTrigger value="users" className="flex items-center gap-2">
+              <Users className="h-4 w-4" />
+              <span className="hidden sm:inline">Users</span>
+            </TabsTrigger>
             <TabsTrigger value="trips" className="flex items-center gap-2">
               <Calendar className="h-4 w-4" />
               <span className="hidden sm:inline">Trips</span>
@@ -42,6 +63,14 @@ export default function AdminDashboard() {
               <span className="hidden sm:inline">Reservations</span>
             </TabsTrigger>
           </TabsList>
+
+          <TabsContent value="statistics">
+            <Statistics />
+          </TabsContent>
+
+          <TabsContent value="users">
+            <UserManagement />
+          </TabsContent>
 
           <TabsContent value="trips">
             <TripManagement />

@@ -8,6 +8,8 @@ export async function GET(request: NextRequest) {
     const destination = searchParams.get("destination")
     const date = searchParams.get("date")
 
+    console.log("[v0] Trips search params:", { origin, destination, date })
+
     let queryText = `
       SELECT 
         t.id,
@@ -17,9 +19,10 @@ export async function GET(request: NextRequest) {
         t.status,
         r.origin,
         r.destination,
-        r.price,
+        r.base_price as price,
         r.duration_minutes,
         b.bus_number,
+        b.license_plate,
         b.capacity
       FROM trips t
       JOIN routes r ON t.route_id = r.id
@@ -51,12 +54,32 @@ export async function GET(request: NextRequest) {
 
     queryText += ` ORDER BY t.departure_time ASC`
 
+    console.log("[v0] Executing query:", queryText)
+    console.log("[v0] Query params:", params)
+
     const result = await query(queryText, params)
 
-    return NextResponse.json({ trips: result.rows })
-  } catch (error) {
+    console.log("[v0] Found trips:", result.rows.length)
+
+    const formattedTrips = result.rows.map((row) => ({
+      id: row.id,
+      departure_time: row.departure_time,
+      arrival_time: row.arrival_time,
+      price: Number.parseFloat(row.price),
+      available_seats: row.available_seats,
+      route: {
+        origin: row.origin,
+        destination: row.destination,
+      },
+      bus: {
+        license_plate: row.license_plate || row.bus_number,
+      },
+    }))
+
+    return NextResponse.json({ trips: formattedTrips })
+  } catch (error: any) {
     console.error("[v0] Error fetching trips:", error)
-    return NextResponse.json({ error: "Failed to fetch trips" }, { status: 500 })
+    return NextResponse.json({ error: "Failed to fetch trips", details: error.message }, { status: 500 })
   }
 }
 

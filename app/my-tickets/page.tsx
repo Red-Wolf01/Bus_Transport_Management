@@ -1,8 +1,9 @@
 import { redirect } from "next/navigation"
 import { getCurrentUser } from "@/lib/auth"
 import { MyTicketsList } from "@/components/tickets/my-tickets-list"
-import { Bus, LogOut } from "lucide-react"
-import { Button } from "@/components/ui/button"
+import { Bus } from "lucide-react"
+import Link from "next/link"
+import { LogoutButton } from "@/components/auth/logout-button"
 
 export default async function MyTicketsPage() {
   const user = await getCurrentUser()
@@ -21,13 +22,11 @@ export default async function MyTicketsPage() {
               <h1 className="text-xl font-bold text-foreground">My Tickets</h1>
             </div>
             <div className="flex items-center gap-4">
+              <Link href="/" className="text-sm text-muted-foreground hover:text-foreground">
+                Home
+              </Link>
               <span className="text-sm text-muted-foreground">{user.full_name}</span>
-              <form action="/api/auth/logout" method="POST">
-                <Button variant="ghost" size="sm" type="submit">
-                  <LogOut className="h-4 w-4 mr-2" />
-                  Logout
-                </Button>
-              </form>
+              <LogoutButton />
             </div>
           </div>
         </div>

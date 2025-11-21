@@ -37,13 +37,18 @@ export function LoginForm() {
         return
       }
 
+      console.log("[v0] Login successful, user role:", data.user.role)
+
       // Redirect based on role
       if (data.user.role === "admin") {
         router.push("/admin")
+        router.refresh()
       } else if (data.user.role === "driver") {
         router.push("/driver")
+        router.refresh()
       } else {
         router.push("/my-tickets")
+        router.refresh()
       }
     } catch (error) {
       console.error("[v0] Login error:", error)
@@ -102,15 +107,21 @@ export function LoginForm() {
       </form>
 
       <div className="mt-6 pt-6 border-t">
-        <p className="text-sm text-muted-foreground mb-3">Demo Accounts:</p>
+        <p className="text-sm text-muted-foreground mb-3">Demo Accounts (password: password123):</p>
         <div className="space-y-2 text-xs">
           <p className="text-muted-foreground">
-            <span className="font-semibold">Admin:</span> admin@bustn.com / admin123
+            <span className="font-semibold">Admin:</span> admin@bustn.com
           </p>
           <p className="text-muted-foreground">
-            <span className="font-semibold">Driver:</span> driver@bustn.com / driver123
+            <span className="font-semibold">Driver:</span> driver@bustn.com
           </p>
         </div>
+        <p className="text-sm text-muted-foreground mt-4">
+          Don't have an account?{" "}
+          <a href="/register" className="text-primary hover:underline font-medium">
+            Register here
+          </a>
+        </p>
       </div>
     </Card>
   )

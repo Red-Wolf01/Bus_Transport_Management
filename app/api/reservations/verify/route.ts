@@ -6,11 +6,12 @@ export async function POST(request: NextRequest) {
     const body = await request.json()
     const { ticket_code, driver_id } = body
 
+    console.log("[v0] Verifying ticket:", ticket_code)
+
     if (!ticket_code) {
       return NextResponse.json({ error: "Ticket code is required" }, { status: 400 })
     }
 
-    // Get reservation with trip details
     const result = await query(
       `SELECT 
         res.id,
@@ -18,21 +19,22 @@ export async function POST(request: NextRequest) {
         res.seat_number,
         res.status,
         res.scanned_at,
-        u.full_name as passenger_name,
-        u.email as passenger_email,
+        res.passenger_name,
+        res.passenger_email,
         t.departure_time,
         t.arrival_time,
         r.origin,
         r.destination,
         b.bus_number
       FROM reservations res
-      JOIN users u ON res.user_id = u.id
       JOIN trips t ON res.trip_id = t.id
       JOIN routes r ON t.route_id = r.id
       JOIN buses b ON t.bus_id = b.id
       WHERE res.ticket_code = $1`,
       [ticket_code],
     )
+
+    console.log("[v0] Verification result:", result.rows.length > 0 ? "Found" : "Not found")
 
     if (result.rows.length === 0) {
       return NextResponse.json({ error: "Ticket not found" }, { status: 404 })

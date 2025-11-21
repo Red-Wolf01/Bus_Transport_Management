@@ -2,13 +2,13 @@
 
 -- Insert demo users with bcrypt hashed passwords
 -- Password for all demo accounts: password123
--- Generated with: bcrypt.hash('password123', 10)
+-- YOU MUST RUN: npm run db:hash and replace these hashes with real ones
 
 INSERT INTO users (email, password_hash, full_name, phone, role)
 VALUES 
-  ('admin@bustn.com', '$2a$10$rBV2kA3ZNhHu4zF7LBHeCqjW4Gu8X8kDg2LlhLjYx5f9K9Ks7he', 'System Admin', '+216 12 345 678', 'admin'),
-  ('driver@bustn.com', '$2a$10$rBV2kA3ZNhHu4zF7LBHeCqjW4Gu8X8kDg2LlhLjYx5f9K9Ks7he', 'Demo Driver', '+216 98 765 432', 'driver'),
-  ('client@bustn.com', '$2a$10$rBV2kA3ZNhHu4zF7LBHeCqjW4Gu8X8kDg2LlhLjYx5f9K9Ks7he', 'Demo Client', '+216 55 123 456', 'client')
+  ('admin@bustn.com', '$2a$10$REPLACE_WITH_REAL_HASH_FROM_DB_HASH_COMMAND', 'System Admin', '+216 12 345 678', 'admin'),
+  ('driver@bustn.com', '$2a$10$REPLACE_WITH_REAL_HASH_FROM_DB_HASH_COMMAND', 'Demo Driver', '+216 98 765 432', 'driver'),
+  ('client@bustn.com', '$2a$10$REPLACE_WITH_REAL_HASH_FROM_DB_HASH_COMMAND', 'Demo Client', '+216 55 123 456', 'client')
 ON CONFLICT (email) DO NOTHING;
 
 -- Insert sample buses

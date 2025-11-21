@@ -208,28 +208,46 @@ export function getPool() {
         connectionTimeoutMillis: 2000,
       }
 
-      console.log("[v0] Database config:", {
+      console.log("[v0] Attempting PostgreSQL connection with config:", {
         host: config.host,
         port: config.port,
         database: config.database,
         user: config.user,
+        password: config.password ? "***" + config.password.slice(-3) : "NOT SET",
       })
 
       pool = new Pool(config)
 
       pool.on("error", (err) => {
         console.error("[v0] Unexpected error on idle client", err)
+        if (err.message?.includes("password authentication failed")) {
+          console.error("[v0] ❌ PostgreSQL authentication failed - Check your .env.local file")
+          console.error("[v0] Expected DB_USER:", config.user)
+          console.error("[v0] Expected DB_NAME:", config.database)
+        }
       })
 
       pool.query("SELECT NOW()", (err, res) => {
         if (err) {
-          console.error("[v0] Database connection test failed:", err.message)
+          console.error("[v0] ❌ Database connection test failed")
+          console.error("[v0] Error code:", err.code)
+          console.error("[v0] Error message:", err.message)
+
           if (err.message?.includes("addon.node")) {
-            console.log("[v0] Switching to mock data mode")
+            console.log("[v0] ⚠️  Native module error - Switching to mock data mode")
             useMockData = true
+          } else if (err.message?.includes("password authentication failed")) {
+            console.error("[v0] ❌ PostgreSQL credentials are incorrect!")
+            console.error("[v0] Please check your .env.local file has correct values for:")
+            console.error("[v0]   - DB_USER (current:", config.user, ")")
+            console.error("[v0]   - DB_PASSWORD")
+            console.error("[v0]   - DB_NAME (current:", config.database, ")")
+          } else if (err.code === "ECONNREFUSED") {
+            console.error("[v0] ❌ PostgreSQL server not reachable at", config.host + ":" + config.port)
+            console.error("[v0] Make sure PostgreSQL is running on your Linux VM")
           }
         } else {
-          console.log("[v0] Database connected successfully at:", res.rows[0].now)
+          console.log("[v0] ✅ Database connected successfully at:", res.rows[0].now)
         }
       })
     } catch (error: any) {
@@ -251,12 +269,19 @@ export async function query(text: string, params?: any[]) {
   }
 
   try {
-    console.log("[v0] Executing query:", text.substring(0, 100), "...", "params:", params)
+    console.log("[v0] Executing query:", text.substring(0, 100), "...")
     const result = await pool.query(text, params)
     console.log("[v0] Query result rows:", result.rows.length)
     return result
   } catch (error: any) {
-    console.error("[v0] Database query error:", error.message)
+    console.error("[v0] ❌ Database query error:", error.message)
+    console.error("[v0] Error code:", error.code)
+
+    if (error.message?.includes("password authentication failed")) {
+      console.error("[v0] ❌ PostgreSQL authentication failed during query")
+      console.error("[v0] This means your .env.local credentials don't match your PostgreSQL database")
+      throw new Error("Database authentication failed. Check your .env.local credentials.")
+    }
 
     if (error.message?.includes("addon.node") || error.code === "ECONNREFUSED") {
       console.log("[v0] Falling back to mock data")
