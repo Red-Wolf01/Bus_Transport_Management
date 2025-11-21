@@ -1,4 +1,4 @@
-// Mock database for preview environment
+// Mock database for preview environment with localStorage persistence
 // In production, replace this with actual PostgreSQL connection using 'pg' library
 
 interface MockDatabase {
@@ -9,81 +9,112 @@ interface MockDatabase {
   reservations: any[]
 }
 
-const mockDb: MockDatabase = {
-  users: [
-    {
-      id: 1,
-      email: "admin@bustn.com",
-      password_hash: "admin123",
-      password: "admin123",
-      full_name: "Admin User",
-      phone: "+216 20 123 456",
-      role: "admin",
-    },
-    {
-      id: 2,
-      email: "driver@bustn.com",
-      password_hash: "driver123",
-      password: "driver123",
-      full_name: "Driver User",
-      phone: "+216 20 456 789",
-      role: "driver",
-    },
-  ],
-  buses: [
-    { id: 1, bus_number: "TN-001", license_plate: "TN-001", capacity: 40, status: "active" },
-    { id: 2, bus_number: "TN-002", license_plate: "TN-002", capacity: 50, status: "active" },
-    { id: 3, bus_number: "TN-003", license_plate: "TN-003", capacity: 45, status: "active" },
-  ],
-  routes: [
-    { id: 1, origin: "Tunis", destination: "Bizerte", distance_km: 65, base_price: 8.5, price: 8.5 },
-    { id: 2, origin: "Tunis", destination: "Beja", distance_km: 105, base_price: 12.0, price: 12.0 },
-    { id: 3, origin: "Tunis", destination: "Jendouba", distance_km: 155, base_price: 18.0, price: 18.0 },
-    { id: 4, origin: "Tunis", destination: "Tabarka", distance_km: 175, base_price: 22.0, price: 22.0 },
-    { id: 5, origin: "Bizerte", destination: "Beja", distance_km: 85, base_price: 10.0, price: 10.0 },
-    { id: 6, origin: "Beja", destination: "Jendouba", distance_km: 70, base_price: 9.0, price: 9.0 },
-    { id: 7, origin: "Jendouba", destination: "Kef", distance_km: 75, base_price: 9.5, price: 9.5 },
-  ],
-  trips: [
-    {
-      id: 1,
-      route_id: 1,
-      bus_id: 1,
-      departure_time: "2025-01-22T08:00:00",
-      arrival_time: "2025-01-22T09:30:00",
-      available_seats: 35,
-      status: "scheduled",
-    },
-    {
-      id: 2,
-      route_id: 1,
-      bus_id: 2,
-      departure_time: "2025-01-22T14:00:00",
-      arrival_time: "2025-01-22T15:30:00",
-      available_seats: 48,
-      status: "scheduled",
-    },
-    {
-      id: 3,
-      route_id: 2,
-      bus_id: 3,
-      departure_time: "2025-01-22T09:00:00",
-      arrival_time: "2025-01-22T11:00:00",
-      available_seats: 42,
-      status: "scheduled",
-    },
-    {
-      id: 4,
-      route_id: 3,
-      bus_id: 1,
-      departure_time: "2025-01-22T10:00:00",
-      arrival_time: "2025-01-22T13:00:00",
-      available_seats: 38,
-      status: "scheduled",
-    },
-  ],
-  reservations: [],
+const STORAGE_KEY = "bustn_mock_db"
+
+// Load from localStorage or use default data
+function loadMockDb(): MockDatabase {
+  if (typeof window !== "undefined") {
+    try {
+      const stored = localStorage.getItem(STORAGE_KEY)
+      if (stored) {
+        console.log("[v0] Loaded mock DB from localStorage")
+        return JSON.parse(stored)
+      }
+    } catch (e) {
+      console.error("[v0] Failed to load from localStorage:", e)
+    }
+  }
+
+  // Default data if nothing stored
+  return {
+    users: [
+      {
+        id: 1,
+        email: "admin@bustn.com",
+        password_hash: "admin123",
+        password: "admin123",
+        full_name: "Admin User",
+        phone: "+216 20 123 456",
+        role: "admin",
+      },
+      {
+        id: 2,
+        email: "driver@bustn.com",
+        password_hash: "driver123",
+        password: "driver123",
+        full_name: "Driver User",
+        phone: "+216 20 456 789",
+        role: "driver",
+      },
+    ],
+    buses: [
+      { id: 1, bus_number: "TN-001", license_plate: "TN-001", capacity: 40, status: "active" },
+      { id: 2, bus_number: "TN-002", license_plate: "TN-002", capacity: 50, status: "active" },
+      { id: 3, bus_number: "TN-003", license_plate: "TN-003", capacity: 45, status: "active" },
+    ],
+    routes: [
+      { id: 1, origin: "Tunis", destination: "Bizerte", distance_km: 65, base_price: 8.5, price: 8.5 },
+      { id: 2, origin: "Tunis", destination: "Beja", distance_km: 105, base_price: 12.0, price: 12.0 },
+      { id: 3, origin: "Tunis", destination: "Jendouba", distance_km: 155, base_price: 18.0, price: 18.0 },
+      { id: 4, origin: "Tunis", destination: "Tabarka", distance_km: 175, base_price: 22.0, price: 22.0 },
+      { id: 5, origin: "Bizerte", destination: "Beja", distance_km: 85, base_price: 10.0, price: 10.0 },
+      { id: 6, origin: "Beja", destination: "Jendouba", distance_km: 70, base_price: 9.0, price: 9.0 },
+      { id: 7, origin: "Jendouba", destination: "Kef", distance_km: 75, base_price: 9.5, price: 9.5 },
+    ],
+    trips: [
+      {
+        id: 1,
+        route_id: 1,
+        bus_id: 1,
+        departure_time: "2025-01-22T08:00:00",
+        arrival_time: "2025-01-22T09:30:00",
+        available_seats: 35,
+        status: "scheduled",
+      },
+      {
+        id: 2,
+        route_id: 1,
+        bus_id: 2,
+        departure_time: "2025-01-22T14:00:00",
+        arrival_time: "2025-01-22T15:30:00",
+        available_seats: 48,
+        status: "scheduled",
+      },
+      {
+        id: 3,
+        route_id: 2,
+        bus_id: 3,
+        departure_time: "2025-01-22T09:00:00",
+        arrival_time: "2025-01-22T11:00:00",
+        available_seats: 42,
+        status: "scheduled",
+      },
+      {
+        id: 4,
+        route_id: 3,
+        bus_id: 1,
+        departure_time: "2025-01-22T10:00:00",
+        arrival_time: "2025-01-22T13:00:00",
+        available_seats: 38,
+        status: "scheduled",
+      },
+    ],
+    reservations: [],
+  }
 }
+
+function saveMockDb() {
+  if (typeof window !== "undefined") {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(mockDb))
+      console.log("[v0] Saved mock DB to localStorage")
+    } catch (e) {
+      console.error("[v0] Failed to save to localStorage:", e)
+    }
+  }
+}
+
+const mockDb: MockDatabase = loadMockDb()
 
 // Helper function to simulate SQL queries with mock data
 export async function query(text: string, params?: any[]) {
@@ -264,6 +295,7 @@ export async function query(text: string, params?: any[]) {
         role: "client",
       }
       mockDb.users.push(newUser)
+      saveMockDb()
       return { rows: [{ id: newUser.id }] }
     }
 
@@ -281,6 +313,7 @@ export async function query(text: string, params?: any[]) {
       }
       mockDb.reservations.push(newReservation)
       console.log("[v0] Created reservation:", newReservation)
+      saveMockDb()
       return { rows: [newReservation] }
     }
 
@@ -294,6 +327,7 @@ export async function query(text: string, params?: any[]) {
         status: params?.[2] || "active",
       }
       mockDb.buses.push(newBus)
+      saveMockDb()
       return { rows: [newBus] }
     }
 
@@ -308,6 +342,7 @@ export async function query(text: string, params?: any[]) {
         price: params?.[3],
       }
       mockDb.routes.push(newRoute)
+      saveMockDb()
       return { rows: [newRoute] }
     }
 
@@ -323,6 +358,7 @@ export async function query(text: string, params?: any[]) {
         status: "scheduled",
       }
       mockDb.trips.push(newTrip)
+      saveMockDb()
       return { rows: [newTrip] }
     }
   }
@@ -334,6 +370,7 @@ export async function query(text: string, params?: any[]) {
     if (trip) {
       trip.available_seats = Math.max(0, trip.available_seats - 1)
       console.log("[v0] Updated trip", tripId, "available seats:", trip.available_seats)
+      saveMockDb()
     }
     return { rows: [] }
   }
@@ -343,11 +380,20 @@ export async function query(text: string, params?: any[]) {
     const reservation = mockDb.reservations.find((r) => r.ticket_code === ticketCode)
     if (reservation) {
       reservation.status = params?.[0]
+      saveMockDb()
     }
     return { rows: [] }
   }
 
   return { rows: [] }
+}
+
+export function resetMockDb() {
+  if (typeof window !== "undefined") {
+    localStorage.removeItem(STORAGE_KEY)
+    console.log("[v0] Reset mock database")
+    window.location.reload()
+  }
 }
 
 /* 
